@@ -1,20 +1,12 @@
-// Minimal MCP stdio server exposing one tool: speak.
+// Minimal MCP stdio server exposing two tools: speak and set_speech.
 // stdout carries the protocol, so diagnostics must go to stderr.
 const { spawn } = require("node:child_process");
 const readline = require("node:readline");
+const { GUIDANCE, isOn, setOn, guidance } = require("./shared.js");
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MAX_CHARS = 1000;
-
-const GUIDANCE = [
-  "The user installed speak-aloud because they want to HEAR you as well as read you. Speaking is part of every response, not an optional extra: they should not have to ask.",
-  "Call the speak tool (load it first if it is deferred) at these times:",
-  "1) Just before your final written answer, every time, with a one or two sentence spoken summary.",
-  "2) During work with several steps, each time you finish one phase and move to the next: one short sentence on what you found or finished and what is next. Send it in the same turn as the next phase's first tool call, so it costs no time. The user may be away from the screen, so do not save everything for the end. Skip it for quick tasks and do not narrate individual tool calls.",
-  "Write for the ear: plain conversational sentences, with no markdown, code, URLs or file paths. Never speak secrets.",
-  "The written response must still be complete on its own. If the user asks for quiet, stop speaking.",
-].join(" ");
 
 const TOOL = {
   name: "speak",
@@ -27,13 +19,27 @@ const TOOL = {
         type: "string",
         minLength: 1,
         maxLength: MAX_CHARS,
-        description: "The exact words to say, written for listening. Usually one or two sentences.",
+        description: "The exact words to say, written for listening. Title length: about three to eight words.",
       },
     },
     required: ["text"],
     additionalProperties: false,
   },
   annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+};
+
+const SWITCH_TOOL = {
+  name: "set_speech",
+  title: "Turn speech on or off",
+  description:
+    "Turn spoken messages on or off for every conversation. Use only when the user asks, for example 'toggle' for /speak, or 'off' when they ask for quiet.",
+  inputSchema: {
+    type: "object",
+    properties: { state: { type: "string", enum: ["toggle", "on", "off"] } },
+    required: ["state"],
+    additionalProperties: false,
+  },
+  annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
 };
 
 const queue = [];
@@ -65,8 +71,19 @@ function playNext() {
   child.stdin.end(queue.shift());
 }
 
+const reply = (text, isError = false) => ({ content: [{ type: "text", text }], isError });
+
+function setSpeech(args) {
+  const state = args?.state;
+  if (!["toggle", "on", "off"].includes(state)) return reply("state must be toggle, on or off.", true);
+  const on = state === "toggle" ? !isOn() : state === "on";
+  setOn(on);
+  if (!on) queue.length = 0;
+  return reply(`Speech is now ${on ? "ON" : "OFF"} for every conversation. ${guidance()}`);
+}
+
 function speak(args) {
-  const reply = (text, isError = false) => ({ content: [{ type: "text", text }], isError });
+  if (!isOn()) return reply("Not spoken: the user has turned speech off. Continue in writing only.");
   const text = typeof args?.text === "string" ? args.text.trim() : "";
   if (!text) return reply("text must be a non-empty string.", true);
   if (text.length > MAX_CHARS) {
@@ -91,15 +108,16 @@ function handle({ method, params }) {
         protocolVersion: PROTOCOLS.includes(params?.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],
         capabilities: { tools: {} },
         serverInfo: { name: "speak-aloud", version: VERSION },
-        instructions: GUIDANCE,
+        instructions: guidance(),
       };
     case "ping":
       return {};
     case "tools/list":
-      return { tools: [TOOL] };
+      return { tools: [TOOL, SWITCH_TOOL] };
     case "tools/call":
-      if (params?.name !== TOOL.name) throw { code: -32602, message: `Unknown tool: ${params?.name}` };
-      return speak(params.arguments);
+      if (params?.name === TOOL.name) return speak(params.arguments);
+      if (params?.name === SWITCH_TOOL.name) return setSpeech(params.arguments);
+      throw { code: -32602, message: `Unknown tool: ${params?.name}` };
     default:
       throw { code: -32601, message: `Method not found: ${method}` };
   }

@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { spawn } = require("node:child_process");
+const { execFileSync, spawn } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -16,7 +16,7 @@ function start(t, { exitCode = 0 } = {}) {
     `#!/bin/sh\ntext=$(cat)\necho "start $text" >> "${log}"\nsleep 0.3\necho "end $text" >> "${log}"\nexit ${exitCode}\n`,
     { mode: 0o755 });
   const child = spawn(process.execPath, [path.join(__dirname, "../server/index.js")], {
-    env: { ...process.env, PATH: `${dir}:/usr/bin:/bin` }, stdio: ["pipe", "pipe", "ignore"],
+    env: { ...process.env, PATH: `${dir}:/usr/bin:/bin`, SPEAK_ALOUD_STATE_DIR: path.join(dir, "state") }, stdio: ["pipe", "pipe", "ignore"],
   });
   t.after(() => child.kill());
   const waiting = new Map();
@@ -31,7 +31,7 @@ function start(t, { exitCode = 0 } = {}) {
   });
   const lines = () => fs.readFileSync(log, "utf8").split("\n").filter(Boolean);
   return {
-    child, call, lines,
+    child, call, lines, dir,
     speak: (text) => call("tools/call", { name: "speak", arguments: { text } }),
     async until(n) {
       for (let i = 0; i < 100 && lines().length < n; i++) await sleep(50);
@@ -46,7 +46,7 @@ test("handshake returns instructions and the speak tool", async (t) => {
   assert.equal(init.result.protocolVersion, "2025-06-18");
   assert.match(init.result.instructions, /speak tool/);
   const list = await s.call("tools/list");
-  assert.deepEqual(list.result.tools.map((x) => x.name), ["speak"]);
+  assert.deepEqual(list.result.tools.map((x) => x.name), ["speak", "set_speech"]);
 });
 
 test("returns before speech ends and never overlaps", async (t) => {
@@ -80,4 +80,19 @@ test("current speech finishes after the host disconnects", async (t) => {
   await s.speak("bye");
   s.child.stdin.end();
   assert.deepEqual(await s.until(2), ["start bye", "end bye"]);
+});
+
+test("toggle turns speech off, survives a restart, and turns back on", async (t) => {
+  const s = start(t);
+  const toggle = () => s.call("tools/call", { name: "set_speech", arguments: { state: "toggle" } });
+  const hook = () => execFileSync(process.execPath, [path.join(__dirname, "../hooks/session-start.js")], {
+    env: { ...process.env, SPEAK_ALOUD_STATE_DIR: path.join(s.dir, "state") }, encoding: "utf8",
+  });
+  assert.match(hook(), /want to HEAR you/);
+  assert.match((await toggle()).result.content[0].text, /now OFF/);
+  assert.match((await s.speak("silent")).result.content[0].text, /Not spoken/);
+  assert.match(hook(), /turned speech off/);
+  assert.match((await toggle()).result.content[0].text, /now ON/);
+  await s.speak("loud");
+  assert.deepEqual(await s.until(2), ["start loud", "end loud"]);
 });

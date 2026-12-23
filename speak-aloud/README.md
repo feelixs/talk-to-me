@@ -10,6 +10,8 @@ Gives Claude a `speak` tool, so it decides what to say aloud separately from wha
 
 It needs macOS and Node 18+. The voice is the one set in System Settings > Accessibility > Spoken Content.
 
+Speech is on by default. `/speak` toggles it for every conversation, and the choice is remembered (`~/.speak-aloud/off`). In Chat, which has no plugin commands, say "turn speech off" or "turn speech on".
+
 - Test: `node --test speak-aloud/test/*.test.js`
 - Build: `./speak-aloud/build.sh` (writes to `dist/`)
 

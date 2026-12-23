@@ -1,6 +1,6 @@
 {
   "name": "speak-aloud",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Lets Claude choose what to say aloud, separately from what it types: spoken progress updates and summaries. macOS only.",
   "author": { "name": "feelixs" }
 }
