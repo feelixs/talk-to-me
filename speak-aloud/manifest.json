@@ -1,0 +1,18 @@
+{
+  "manifest_version": "0.3",
+  "name": "speak-aloud",
+  "display_name": "Speak Aloud",
+  "version": "0.1.0",
+  "description": "Lets Claude choose what to say aloud, separately from what it types: spoken progress updates and summaries.",
+  "author": { "name": "feelixs" },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"]
+    }
+  },
+  "tools": [{ "name": "speak", "description": "Say text aloud through the user's speakers." }],
+  "compatibility": { "platforms": ["darwin"], "runtimes": { "node": ">=18" } }
+}
