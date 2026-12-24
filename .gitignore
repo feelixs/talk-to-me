@@ -1,1 +1,6 @@
+# intellij
+.idea/
+*.iml
+
+# project
 dist/
