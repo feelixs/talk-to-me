@@ -19,12 +19,12 @@ It uses the voices built into macOS, so it's free, works offline and needs no AP
 /plugin install talk-to-me@talk-to-me
 ```
 
-**Claude desktop app:** clone this repo and run `./build.sh`, which writes two files to `dist/`.
+**Claude desktop app:** download the file for the tab you use.
 
-| Tab | Install |
-|---|---|
-| Cowork (sessions on your computer) and Code | Customize > Plugins > Add > Upload plugin: `talk-to-me.plugin` |
-| Chat | Open `talk-to-me.mcpb` with the Claude app |
+| Tab | Download | Install |
+|---|---|---|
+| Cowork (sessions on your computer) and Code | [talk-to-me.plugin](https://github.com/feelixs/talk-to-me/releases/latest/download/talk-to-me.plugin) | Customize > Plugins > Add > Upload plugin |
+| Chat | [talk-to-me.mcpb](https://github.com/feelixs/talk-to-me/releases/latest/download/talk-to-me.mcpb) | Open the file with the Claude app |
 
 Tested in Claude Code. Cowork and Chat are not fully tested yet. Chat has no `/speak` command; say "turn speech off" instead.
 
@@ -59,7 +59,7 @@ Settings are stored in `~/.talk-to-me/`.
 
 - Try it: `claude --plugin-dir .`
 - Test: `node --test test/*.test.js`
-- Build: `./build.sh`
+- Build: `./build.sh` (writes both files to `dist/`)
 
 ## License
 
