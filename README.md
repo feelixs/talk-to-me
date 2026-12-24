@@ -51,7 +51,7 @@ Settings are stored in `~/.talk-to-me/`.
 
 ## Limits
 
-- Separate sessions can talk over each other.
+- Sessions on the same Mac take turns speaking, so a message can arrive a little late when several are busy. Say "say which chat you are" to tell them apart.
 - Closing a session drops messages still waiting to be spoken.
 - Claude chooses when to call the tool, so it may occasionally skip a message.
 

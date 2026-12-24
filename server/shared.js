@@ -25,6 +25,12 @@ const conversationDir = path.join(stateDir, "conversations");
 // The global on/off switch is its own file: speech is on unless it exists.
 const offFile = path.join(stateDir, "off");
 
+// Shared by every session on this Mac, so they take turns speaking.
+function lockFile() {
+  fs.mkdirSync(stateDir, { recursive: true });
+  return path.join(stateDir, "speaking.lock");
+}
+
 const validId = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(id);
 const conversationFile = (id) => path.join(conversationDir, `${id}.json`);
 
@@ -127,6 +133,7 @@ function guidance(id) {
 }
 
 module.exports = {
+  offFile, lockFile,
   DEFAULTS, validId, guidance, settingsFor, switchAll,
   readGlobal, saveGlobal, readConversation, saveConversation,
 };

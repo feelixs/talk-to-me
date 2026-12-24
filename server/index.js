@@ -5,7 +5,7 @@ const { randomUUID } = require("node:crypto");
 const readline = require("node:readline");
 const shared = require("./shared.js");
 
-const VERSION = "0.4.0";
+const VERSION = "0.4.1";
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MAX_CHARS = 1000;
 
@@ -101,9 +101,17 @@ const queue = [];
 let current = null;
 let lastError = null;
 
+// Every session waits for the same lock, so only one speaks at a time. The kernel
+// frees it if its holder dies. The limit stops a stuck player blocking everyone.
+const LOCK_WAIT_SECONDS = 180;
+const LOCK_TIMED_OUT = 75; // lockf's exit code
+
+// Speech may have been turned off while this message waited, so check again.
 // Lower volumes need afplay, because say has no volume option.
-const QUIET_SCRIPT = `
-volume=$1; shift
+const SPEAK_SCRIPT = `
+off_file=$1; volume=$2; shift 2
+[ -e "$off_file" ] && exit 0
+[ "$volume" = 1 ] && exec say "$@"
 dir=$(mktemp -d) || exit 1
 trap 'rm -rf "$dir"' EXIT
 say "$@" -o "$dir/speech.aiff" && afplay -v "$volume" "$dir/speech.aiff"
@@ -114,13 +122,13 @@ function playNext() {
   const item = queue.shift();
   const { voice, speed, volume } = item.settings;
   const args = [...(voice ? ["-v", voice] : []), ...(speed ? ["-r", String(speed)] : [])];
-  const [command, commandArgs] = volume === 100
-    ? ["say", args]
-    : ["/bin/sh", ["-c", QUIET_SCRIPT, "talk-to-me", String(volume / 100), ...args]];
 
   // Text goes through stdin so it can never be parsed as a command-line option.
   // Detached, so the current message can finish if the host closes the server.
-  const child = spawn(command, commandArgs, { stdio: ["pipe", "ignore", "ignore"], detached: true });
+  const child = spawn("/usr/bin/lockf", [
+    "-k", "-s", "-t", String(LOCK_WAIT_SECONDS), shared.lockFile(),
+    "/bin/sh", "-c", SPEAK_SCRIPT, "talk-to-me", shared.offFile, String(volume / 100), ...args,
+  ], { stdio: ["pipe", "ignore", "ignore"], detached: true });
   item.child = child;
   current = item;
 
@@ -135,9 +143,12 @@ function playNext() {
     current = null;
     playNext();
   };
-  child.on("error", (e) => finish(`could not run "say": ${e.message}`));
-  child.on("exit", (code, signal) =>
-    finish(code === 0 ? null : `"say" stopped with ${signal ?? `exit code ${code}`}`));
+  child.on("error", (e) => finish(`could not start speech: ${e.message}`));
+  child.on("exit", (code, signal) => {
+    if (code === 0) return finish(null);
+    if (code === LOCK_TIMED_OUT) return finish(`waited ${LOCK_WAIT_SECONDS} seconds for other conversations to finish speaking`);
+    finish(`speech stopped with ${signal ?? `exit code ${code}`}`);
+  });
   child.stdin.on("error", (e) => console.error(`talk-to-me: ${e.message}`));
   child.stdin.end(item.text);
 }
@@ -258,7 +269,7 @@ function speak(args) {
   const previous = lastError;
   lastError = null;
   if (previous) return reply(`Queued, but an earlier message failed: ${previous}`, true);
-  return reply(ahead ? `Queued behind ${ahead} message(s).` : "Speaking.");
+  return reply(ahead ? `Queued behind ${ahead} message(s).` : "Speaking, as soon as no other conversation is.");
 }
 
 function callTool({ name, arguments: args } = {}) {

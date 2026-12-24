@@ -8,11 +8,10 @@ const readline = require("node:readline");
 const { setTimeout: sleep } = require("node:timers/promises");
 
 // A fake `say` on PATH logs start/end, so tests are silent and can see overlap.
-function start(t, { exitCode = 0 } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "speak-"));
+function start(t, { exitCode = 0, dir = fs.mkdtempSync(path.join(os.tmpdir(), "speak-")) } = {}) {
   const log = path.join(dir, "log");
   const argLog = path.join(dir, "args");
-  fs.writeFileSync(log, "");
+  fs.appendFileSync(log, "");
   fs.writeFileSync(path.join(dir, "say"), `#!/bin/sh
 if [ "$2" = "?" ]; then
   echo "Daniel              en_GB    # Hello! My name is Daniel."
@@ -186,4 +185,43 @@ test("replace cuts off this conversation's older message, not another's", async 
   await s.until(4);
   await s.speak("mine", "a");
   assert.deepEqual((await s.until(7)).slice(3), ["start theirs", "end theirs", "start mine", "end mine"]);
+});
+
+test("separate sessions take turns, even after one closes", async (t) => {
+  const a = start(t);
+  const others = [start(t, { dir: a.dir }), start(t, { dir: a.dir })];
+  await Promise.all([a, ...others].flatMap((s, i) => [s.speak(`${i}-first`), s.speak(`${i}-second`)]));
+  const lines = await a.until(12);
+  assert.equal(lines.length, 12);
+  for (let i = 0; i < 12; i += 2) assert.equal(lines[i].replace("start", "end"), lines[i + 1]);
+
+  await a.speak("closing");
+  a.child.stdin.end();
+  await a.until(13);
+  await others[0].speak("next");
+  assert.deepEqual((await a.until(16)).slice(12), ["start closing", "end closing", "start next", "end next"]);
+});
+
+test("a killed speaker does not block other sessions", async (t) => {
+  const a = start(t);
+  const b = start(t, { dir: a.dir });
+  await a.set({ conversation: "a", when_busy: "replace" });
+  await a.speak("old", "a");
+  await a.until(1);
+  await b.speak("theirs", "b");
+  await a.speak("new", "a");
+  const lines = await a.until(5);
+  assert.deepEqual([...lines].sort(), ["end new", "end theirs", "start new", "start old", "start theirs"]);
+  assert.equal(lines[1].replace("start", "end"), lines[2]);
+});
+
+test("turning speech off silences messages waiting in other sessions", async (t) => {
+  const a = start(t);
+  const b = start(t, { dir: a.dir });
+  await a.speak("one");
+  await a.until(1);
+  await b.speak("waiting");
+  await a.set({ conversation: "a", toggle: true });
+  await sleep(1000);
+  assert.deepEqual(a.lines(), ["start one", "end one"]);
 });
