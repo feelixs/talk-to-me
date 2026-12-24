@@ -5,7 +5,7 @@ const { randomUUID } = require("node:crypto");
 const readline = require("node:readline");
 const shared = require("./shared.js");
 
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MAX_CHARS = 1000;
 
@@ -116,7 +116,7 @@ function playNext() {
   const args = [...(voice ? ["-v", voice] : []), ...(speed ? ["-r", String(speed)] : [])];
   const [command, commandArgs] = volume === 100
     ? ["say", args]
-    : ["/bin/sh", ["-c", QUIET_SCRIPT, "speak-aloud", String(volume / 100), ...args]];
+    : ["/bin/sh", ["-c", QUIET_SCRIPT, "talk-to-me", String(volume / 100), ...args]];
 
   // Text goes through stdin so it can never be parsed as a command-line option.
   // Detached, so the current message can finish if the host closes the server.
@@ -130,7 +130,7 @@ function playNext() {
     finished = true;
     if (error && !item.stopped) {
       lastError = error;
-      console.error(`speak-aloud: ${error}`);
+      console.error(`talk-to-me: ${error}`);
     }
     current = null;
     playNext();
@@ -138,7 +138,7 @@ function playNext() {
   child.on("error", (e) => finish(`could not run "say": ${e.message}`));
   child.on("exit", (code, signal) =>
     finish(code === 0 ? null : `"say" stopped with ${signal ?? `exit code ${code}`}`));
-  child.stdin.on("error", (e) => console.error(`speak-aloud: ${e.message}`));
+  child.stdin.on("error", (e) => console.error(`talk-to-me: ${e.message}`));
   child.stdin.end(item.text);
 }
 
@@ -277,7 +277,7 @@ function handle({ method, params }) {
       return {
         protocolVersion: PROTOCOLS.includes(params?.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: "speak-aloud", version: VERSION },
+        serverInfo: { name: "talk-to-me", version: VERSION },
         instructions: `${shared.guidance()} If this conversation has its own speech settings, those take priority.`,
       };
     case "ping":

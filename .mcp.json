@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "speak-aloud": {
+    "talk-to-me": {
       "command": "node",
       "args": [
         "${CLAUDE_PLUGIN_ROOT}/server/index.js"

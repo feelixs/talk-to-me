@@ -2,7 +2,7 @@
 name: speak
 description: Toggle Claude's spoken messages on or off for every conversation.
 disable-model-invocation: true
-allowed-tools: mcp__plugin_speak-aloud_speak-aloud__speech_settings, mcp__plugin_speak-aloud_speak-aloud__speak
+allowed-tools: mcp__plugin_talk-to-me_talk-to-me__speech_settings, mcp__plugin_talk-to-me_talk-to-me__speak
 ---
 
 The user ran /speak to flip speech on or off. Call the `speech_settings` tool exactly once with only `toggle` set to true, plus this conversation's id if you have one.

@@ -1,6 +1,4 @@
-# intellij
+dist/
 .idea/
 *.iml
-
-# project
-dist/
+.DS_Store

@@ -1,0 +1,14 @@
+{
+  "name": "talk-to-me",
+  "owner": {
+    "name": "feelixs"
+  },
+  "description": "Spoken updates and summaries from Claude.",
+  "plugins": [
+    {
+      "name": "talk-to-me",
+      "source": "./",
+      "description": "Claude talks to you while it works: short spoken updates and summaries, separate from what it types. On in every conversation by default; /speak toggles it. macOS only, needs Node 18+."
+    }
+  ]
+}

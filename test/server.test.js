@@ -27,7 +27,7 @@ echo "end $text" >> "${log}"
 exit ${exitCode}
 `, { mode: 0o755 });
   fs.writeFileSync(path.join(dir, "afplay"), `#!/bin/sh\necho "afplay $1 $2" >> "${argLog}"\n`, { mode: 0o755 });
-  const env = { ...process.env, PATH: `${dir}:/usr/bin:/bin`, SPEAK_ALOUD_STATE_DIR: path.join(dir, "state") };
+  const env = { ...process.env, PATH: `${dir}:/usr/bin:/bin`, TALK_TO_ME_STATE_DIR: path.join(dir, "state") };
   delete env.CLAUDE_CODE_SESSION_ID;
   const child = spawn(process.execPath, [path.join(__dirname, "../server/index.js")], {
     env, stdio: ["pipe", "pipe", "ignore"],

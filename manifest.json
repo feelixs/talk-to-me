@@ -1,0 +1,39 @@
+{
+  "manifest_version": "0.3",
+  "name": "talk-to-me",
+  "display_name": "Talk to Me",
+  "version": "0.4.0",
+  "description": "Claude talks to you while it works: short spoken updates and summaries, separate from what it types. On in every conversation by default; /speak toggles it. macOS only, needs Node 18+.",
+  "author": {
+    "name": "feelixs"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.js"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "speak",
+      "description": "Say text aloud through the user's speakers."
+    },
+    {
+      "name": "speech_settings",
+      "description": "Change how, when and how much Claude speaks."
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin"
+    ],
+    "runtimes": {
+      "node": ">=18"
+    }
+  },
+  "license": "MIT"
+}

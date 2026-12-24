@@ -19,10 +19,10 @@ const DEFAULTS = {
   when_busy: "queue",
 };
 
-const stateDir = process.env.SPEAK_ALOUD_STATE_DIR || path.join(os.homedir(), ".speak-aloud");
+const stateDir = process.env.TALK_TO_ME_STATE_DIR || path.join(os.homedir(), ".talk-to-me");
 const globalFile = path.join(stateDir, "settings.json");
 const conversationDir = path.join(stateDir, "conversations");
-// The global on/off switch is a separate file, so sessions still running 0.2.0 respect it.
+// The global on/off switch is its own file: speech is on unless it exists.
 const offFile = path.join(stateDir, "off");
 
 const validId = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(id);
@@ -109,7 +109,7 @@ function guidance(id) {
   if (s.alerts) when.push("When you are blocked or need the user to decide something: say what you need.");
 
   return [
-    "The user installed speak-aloud because they want to HEAR you as well as read you. They should not have to ask.",
+    "The user installed talk-to-me because they want to HEAR you as well as read you. They should not have to ask.",
     when.length
       ? `Call the speak tool (load it first if it is deferred) at these times: ${when.map((w, i) => `${i + 1}) ${w}`).join(" ")}`
       : "Call the speak tool only when the user asks you to say something.",
