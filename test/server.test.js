@@ -225,3 +225,20 @@ test("turning speech off silences messages waiting in other sessions", async (t)
   await sleep(1000);
   assert.deepEqual(a.lines(), ["start one", "end one"]);
 });
+
+test("speak results remind Claude of custom settings only", async (t) => {
+  const s = start(t);
+  const say = async (id) => (await s.speak("hi", id)).result.content[0].text;
+  assert.doesNotMatch(await say("a"), /Reminder/);
+  await s.set({ conversation: "a", length: "detailed", style: "be funny" });
+  assert.match(await say("a"), /Reminder .*"a".*"length":"detailed","style":"be funny".*four to seven sentences/);
+  assert.doesNotMatch(await say("b"), /Reminder/);
+  assert.match(await say(undefined), /No conversation id was passed/);
+});
+
+test("away from the Mac, the hook asks Claude to load settings instead of guessing", () => {
+  const { sessionStartMessage } = require("../server/shared.js");
+  const message = sessionStartMessage("abc", "linux");
+  assert.match(message, /call speech_settings with only conversation "abc"/);
+  assert.doesNotMatch(message, /three to eight words|chosen by the user/);
+});

@@ -5,7 +5,7 @@ const { randomUUID } = require("node:crypto");
 const readline = require("node:readline");
 const shared = require("./shared.js");
 
-const VERSION = "0.4.1";
+const VERSION = "0.4.2";
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MAX_CHARS = 1000;
 
@@ -244,7 +244,7 @@ function speechSettings(args = {}) {
   const status = !changing ? "Current settings"
     : scope === "everywhere" ? "Saved for every conversation. Settings here"
     : "Saved for this conversation only. Settings here";
-  return reply(`${status}: ${JSON.stringify(settings)}. From now on: ${shared.guidance(id)}`);
+  return reply(`${status}: ${JSON.stringify(settings)}. From now on: ${shared.guidance(id)} If this conversation is ever summarized, keep its id and these settings in the summary.`);
 }
 
 function speak(args) {
@@ -269,7 +269,8 @@ function speak(args) {
   const previous = lastError;
   lastError = null;
   if (previous) return reply(`Queued, but an earlier message failed: ${previous}`, true);
-  return reply(ahead ? `Queued behind ${ahead} message(s).` : "Speaking, as soon as no other conversation is.");
+  const status = ahead ? `Queued behind ${ahead} message(s).` : "Speaking, as soon as no other conversation is.";
+  return reply(`${status} ${shared.reminder(id)}`.trim());
 }
 
 function callTool({ name, arguments: args } = {}) {

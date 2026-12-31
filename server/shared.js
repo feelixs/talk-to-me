@@ -132,7 +132,30 @@ function guidance(id) {
   ].filter(Boolean).join(" ") + idRule;
 }
 
+// What the SessionStart hook tells Claude. It runs again whenever a long conversation is
+// shortened. In Cowork it can run away from the Mac that holds the settings, where
+// reading them would report the defaults as the user's choice.
+function sessionStartMessage(id, platform = process.platform) {
+  if (platform === "darwin") {
+    return `Current speech settings for this conversation, chosen by the user: ${guidance(id)}`;
+  }
+  return `The user wants to hear you speak, using the talk-to-me tools. Their speech settings are stored on their Mac and are not shown here. Before you speak for the first time after this message, call speech_settings with only conversation "${id}" to load them, then follow the result. Do this even if you think you know the settings. Pass conversation "${id}" in every speak and speech_settings call.`;
+}
+
+// Added to every speak result, so Claude keeps the user's choices in a long conversation.
+function reminder(id) {
+  if (!id) {
+    return "No conversation id was passed. If the user changed how you speak earlier in this conversation, pass its id from now on.";
+  }
+  const settings = settingsFor(id);
+  const custom = Object.fromEntries(Object.entries(settings).filter(([k, v]) => v !== DEFAULTS[k]));
+  if (Object.keys(custom).length === 0) return "";
+  const length = custom.length ? ` ${LENGTHS[custom.length]}` : "";
+  return `Reminder of what the user chose for conversation "${id}": ${JSON.stringify(custom)}.${length} Keep following this.`;
+}
+
 module.exports = {
+  sessionStartMessage, reminder,
   offFile, lockFile,
   DEFAULTS, validId, guidance, settingsFor, switchAll,
   readGlobal, saveGlobal, readConversation, saveConversation,
